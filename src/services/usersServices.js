@@ -1,26 +1,18 @@
 import { pool } from "../db.js";
 
-export const getAllUsers = async (req, res) => {
-    try{
+import bcrypt from "bcryptjs";
 
-        const result = await pool.query('SELECT * FROM doc.usuarios');
+export const getAllUsers = async () => {
 
-        res.json(result.rows);
-    }
+    const result = await pool.query('SELECT * FROM doc.usuarios');
 
-    catch (err) {
-        res.status(500).json({error: err.message});
-    }
+    return result.rows;
 };
 
-export const getUserByEmail = async (req, res) => {
-    const {email} = req.params;
-    try{
+export const getUserByEmail = async (email) => {
+
         const result = await pool.query('SELECT * FROM doc.usuarios WHERE email = $1', [email]);
-        res.json(result.rows);
-    } catch(err) {
-        res.status(500).json({ error: err.message});
-    }
+        return result.rows;
 };
 
 export const getBuscarNombre = async (nombre) => {
@@ -34,17 +26,19 @@ export const getBuscarNombre = async (nombre) => {
 }
 
 export const postCrearUsuario = async (nombre, documento, carnet, email, contrasenia) => {
-    try {
+    const SALT_ROUNDS = 10;
+
+    const salt = bcrypt.genSaltSync(SALT_ROUNDS);
+
+    const contraseniaHashed = bcrypt.hashSync(contrasenia, salt)
+
         const query = `INSERT INTO doc.usuarios
                 (nombre, documento, carnet, email, contrasenia, bloqueado, ultimo_login, activo)
                 VALUES ($1, $2, $3, $4, $5, 'n', null, 'A') RETURNING *;`
 
-        const result = await pool.query(query, [nombre, documento, carnet, email, contrasenia]);
+        const result = await pool.query(query, [nombre, documento, carnet, email, contraseniaHashed]);
 
         return result.rows[0];
-    } catch (err) {
-        throw err;
-    }
 }
 
 export const actualizarUsuario = async (usuario) => {
@@ -53,18 +47,12 @@ export const actualizarUsuario = async (usuario) => {
         WHERE id_usuario=$6
         RETURNING *;`;
 
-    try {
         const result = await pool.query(query, usuario);
         // Solo retornamos la primera fila (el usuario actualizado)
         return result.rows[0]; 
-    } catch (err) {
-        // Lanzamos el error para que la ruta lo atrape en el catch
-        throw err; 
-    }
 };
 
 export const eliminarUsuario = async (id_usuario) => {
-    try {
         // Verificamos si el usuario existe
         const usuarioAEliminar = await pool.query('SELECT * FROM doc.usuarios WHERE id_usuario=$1', [id_usuario]);
 
@@ -76,7 +64,4 @@ export const eliminarUsuario = async (id_usuario) => {
 
         // Confirmamos la eliminación
         return { message: 'Usuario eliminado correctamente', usuario: usuarioAEliminar.rows[0] };
-    } catch (err) {
-        return { error: err.message };
-    }
 };

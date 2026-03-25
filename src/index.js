@@ -1,6 +1,9 @@
 import express from 'express';
 
-import usersRouter from './routes/users.js'
+import usersRouter from './routes/usersRouter.js'
+
+//Importamos el middleware de manejador de errors
+import { errorHandler } from './Middlewares/errorHandler.js';
 
 import dotenv from 'dotenv'
 dotenv.config();
@@ -14,6 +17,8 @@ app.get('/', (req, res) => {
 });
 
 app.use('/users', usersRouter)
+
+app.use(errorHandler);
 
 app.listen(process.env.PORT || 3000, () => {
     console.log(`Servidor corriendo en http://localhost:${process.env.PORT || 3000}`)
